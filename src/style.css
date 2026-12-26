@@ -45,3 +45,6 @@ h1,h2{font-family:var(--d);font-weight:400;line-height:.95;text-wrap:balance}but
 .side>.go{align-self:flex-start}
 @media(orientation:landscape){#end .side h1{font-size:clamp(38px,6.4vw,72px)}}
 @media(min-height:601px){.low{max-width:380px}}@media(orientation:landscape) and (max-height:600px){.low{gap:4px 20px}.low .set{gap:2px}}
+
+.side .ia{font-size:13px;opacity:.8;margin:0}
+.low .ia{align-self:flex-end}

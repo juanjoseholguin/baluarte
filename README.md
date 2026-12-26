@@ -27,4 +27,4 @@ The controls are listed in the menu. Touch controls on phones.
 
 City, characters, names, story and music are original. Textures come from [Poly Haven](https://polyhaven.com) (CC0). Type: Bowlby One and Rubik (OFL).
 
-By Juan José Holguín.
+By Juan José Holguín. Made with the help of AI tools.
