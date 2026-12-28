@@ -6,7 +6,7 @@
 
 An original open-world game set in Santa Brisa, an invented walled city by the sea. Someone is cutting the light and the water so that people sell their houses for coins. Teo Arrieta, who delivers parcels by motorbike, starts to follow him.
 
-Six missions, a city to walk, ride and sail, taxi fares, a tailor, a bike workshop and twenty kites to find. English and Spanish.
+Six story missions and eight side jobs (races, deliveries, a chiva tour, a night boat run and more), a city to walk, ride and sail, taxi fares, four radio stations, people to talk to, tropical rain, a photo mode, a tailor, a bike workshop and twenty kites to find. English and Spanish.
 
 | | | |
 |---|---|---|

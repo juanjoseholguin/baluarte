@@ -48,3 +48,6 @@ h1,h2{font-family:var(--d);font-weight:400;line-height:.95;text-wrap:balance}but
 
 .side .ia{font-size:13px;opacity:.8;margin:0}
 .low .ia{align-self:flex-end}
+
+#ph{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;padding:9px 16px;border-radius:999px;background:rgba(15,12,10,.62);color:#fff;font:600 13px/1.2 'Rubik Variable',sans-serif;letter-spacing:.01em;pointer-events:none;white-space:nowrap}
+#ph[hidden]{display:none}

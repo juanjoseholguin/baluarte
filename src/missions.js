@@ -1,16 +1,16 @@
 // Las seis misiones. Cada una es un guion que avanza cuando se cumple lo que pide.
 import { ground, coast } from './city.js'; import { NODES, nearNode, route } from './cars.js'; import { GU } from './gfx.js';
 const hyp = Math.hypot, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), D = (G, x, z) => hyp(G.p.x - x, G.p.z - z);
-export const NAME = { tomasa: ['Aunt Tomasa', 'Tía Tomasa'], quique: ['Quique', 'Quique'], ines: ['Inés', 'Inés'], vela: ['Constantino Vela', 'Constantino Vela'], teo: ['Teo', 'Teo'], maton: ["Vela's man", 'Hombre de Vela'], radio: ['Radio Marea 98.4', 'Radio Marea 98.4'] };
-function* say(G, k, en, es) { const L = G.L, t = Math.max(1.8, en.length * 0.052); let n = 0; L.ui.sub(k, [en, es]); L.skip = false; yield (dt) => (n += dt) > t || L.skip; L.ui.sub(null); L.skip = false; }
-function* wait(s) { let n = 0; yield (dt) => (n += dt) > s; }
-function* go(G, x, z, t, { r = 3, car = 0, slow = 1, y } = {}) { G.mark(x, z, r, y); G.objective(t); yield () => D(G, x, z) < r + 0.8 && (y === undefined || Math.abs(G.p.y - y) < 2) && (!car || G.car) && (!slow || !G.car || Math.abs(G.car.vf) < 5); G.mark(null); G.L.snd.ping(); }
-function* walkTo(G, x, z, t, o) { G.mark(x, z, 1.8); G.objective(t); yield () => D(G, x, z) < 2.6 && !G.car; G.mark(null); }
-function* down(G, t) { G.objective(t); const F = G.L.life.foes; yield () => { G.L.ui.bar(t, F.filter((f) => f.st !== 'ko').reduce((s, f) => s + f.hp, 0) / F.reduce((s, f) => s + f.max, 1)); return F.every((f) => f.st === 'ko'); }; G.L.ui.bar(null); }
-function* act(G, t, f) { let ok = false; G.actT = t; G.act = () => { ok = true; }; yield () => ok; G.act = G.actT = null; f?.(); }
+export const NAME = { tomasa: ['Aunt Tomasa', 'Tía Tomasa'], quique: ['Quique', 'Quique'], ines: ['Inés', 'Inés'], vela: ['Constantino Vela', 'Constantino Vela'], teo: ['Teo', 'Teo'], maton: ["Vela's man", 'Hombre de Vela'], radio: ['Radio Marea 98.4', 'Radio Marea 98.4'], disp: ['Dispatch', 'Despacho'], vec: ['Local', 'Vecino'], kiko: ['Kiko the fisherman', 'Kiko el pescador'] };
+export function* say(G, k, en, es) { const L = G.L, t = Math.max(1.8, en.length * 0.052); let n = 0; L.ui.sub(k, [en, es]); L.skip = false; yield (dt) => (n += dt) > t || L.skip; L.ui.sub(null); L.skip = false; }
+export function* wait(s) { let n = 0; yield (dt) => (n += dt) > s; }
+export function* go(G, x, z, t, { r = 3, car = 0, slow = 1, y } = {}) { G.mark(x, z, r, y); G.objective(t); yield () => D(G, x, z) < r + 0.8 && (y === undefined || Math.abs(G.p.y - y) < 2) && (!car || G.car) && (!slow || !G.car || Math.abs(G.car.vf) < 5); G.mark(null); G.L.snd.ping(); }
+export function* walkTo(G, x, z, t, o) { G.mark(x, z, 1.8); G.objective(t); yield () => D(G, x, z) < 2.6 && !G.car; G.mark(null); }
+export function* down(G, t) { G.objective(t); const F = G.L.life.foes; yield () => { G.L.ui.bar(t, F.filter((f) => f.st !== 'ko').reduce((s, f) => s + f.hp, 0) / F.reduce((s, f) => s + f.max, 1)); return F.every((f) => f.st === 'ko'); }; G.L.ui.bar(null); }
+export function* act(G, t, f) { let ok = false; G.actT = t; G.act = () => { ok = true; }; yield () => ok; G.act = G.actT = null; f?.(); }
 const night = (G, h) => { G.hour = h; G.clockOn = false; G.L.relight = true; };
 // plano corto con quien habla
-const talk = (G, k, side = 1) => { const q = G.L.life.cast[k]; if (!q || G.car) return; G.yaw = Math.atan2(q.p.x - G.p.x, q.p.z - G.p.z); G.cine = { k: q, side, t: 0 }; };
+export const talk = (G, k, side = 1) => { const q = G.L.life.cast[k]; if (!q || G.car) return; G.yaw = Math.atan2(q.p.x - G.p.x, q.p.z - G.p.z); G.cine = { k: q, side, t: 0 }; };
 const GAR = [235.5, 27.5];
 export const MISSIONS = [
   { id: 1, name: ['The delivery', 'La encomienda'], who: ['Aunt Tomasa', 'la tía Tomasa'], at: [-14.4, -9], go: ['Talk to Aunt Tomasa in the square', 'Habla con la tía Tomasa en la plaza'], pay: 12000, song: 'calle', *run(G, L) {
