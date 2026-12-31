@@ -21,6 +21,8 @@ The controls are listed in the menu. Touch controls on phones.
 ## How it is made
 
 - three.js and Vite, no engine.
+- Street props (plastic chairs, crates, cones, bins, coolers) and crash debris run on [Rapier](https://rapier.rs) physics (Apache-2.0). Teo and the vehicles keep their own hand-tuned handling and push the props as kinematic bodies.
+- The look comes from a hand-written post-process (light shafts, ambient occlusion, bloom, grading). [postprocessing](https://github.com/pmndrs/postprocessing) (Zlib) adds SMAA anti-aliasing and a chromatic aberration that only shows at speed and on hits. Both are off in the Light quality setting.
 - The people are sculpted in code (`tools/bake.mjs`): blended volumes turned into meshes, then simplified.
 - The city, the vehicles and the shops are built in code too.
 - All sound is made for the game; the music is composed with `tools/musica.py`.
