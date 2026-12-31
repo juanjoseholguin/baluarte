@@ -10,7 +10,7 @@ import { Build, LY, hex, lit } from './mat.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 let sd = 7; const rn = (a = 0, b = 1) => { sd = (sd * 16807) % 2147483647; return a + (sd / 2147483647) * (b - a); };
 // grupos de choque: 16 bits de pertenencia, 16 de filtro
-const G = (m, f) => (m << 16) | f, FIX = 1, PROP = 2, KIN = 4, BIT = 8;
+const G = (m, f) => (m << 16) | f, FIX = 1, PROP = 2, KIN = 4, BIT = 8, RAG = 16;
 
 // constructor con matriz (igual que en la flora) para armar cada objeto en su propio origen
 class XB extends Build { constructor() { super(); this.m = new T.Matrix4(); this.w = V(); this.o = V(); } v(x, y, z, nx, ny, nz, c, l) { const w = this.w.set(x, y, z).applyMatrix4(this.m), o = this.o.set(nx, ny, nz).transformDirection(this.m); super.v(w.x, w.y, w.z, o.x, o.y, o.z, c, l); } at(x, y, z, a = 0, rx = 0, rz = 0) { this.m.makeRotationFromEuler(new T.Euler(rx, a, rz, 'YXZ')).setPosition(x, y, z); return this; } }
@@ -61,13 +61,13 @@ export class Phys {
     // suelo: un mapa de alturas (solo terreno; las casas van aparte como prismas)
     const X0 = -240, X1 = 660, Z0 = -230, Z1 = 470, C = 4, nx = (X1 - X0) / C, nz = (Z1 - Z0) / C, h = new Float32Array((nx + 1) * (nz + 1));
     for (let j = 0; j <= nx; j++) for (let i = 0; i <= nz; i++) h[j * (nz + 1) + i] = Math.max(ground(X0 + j * C, Z0 + i * C, -1e8), SEA - 30);
-    const hb = w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation((X0 + X1) / 2, 0, (Z0 + Z1) / 2)); w.createCollider(R.ColliderDesc.heightfield(nz, nx, h, { x: X1 - X0, y: 1, z: Z1 - Z0 }).setFriction(0.8).setCollisionGroups(G(FIX, PROP | BIT)), hb);
+    const hb = w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation((X0 + X1) / 2, 0, (Z0 + Z1) / 2)); w.createCollider(R.ColliderDesc.heightfield(nz, nx, h, { x: X1 - X0, y: 1, z: Z1 - Z0 }).setFriction(0.8).setCollisionGroups(G(FIX, PROP | BIT | RAG)), hb);
     // casas, muros, bancas: prismas convexos con su techo
-    for (const o of SOL) { const top = o.y1 + (o.gab ? o.rh || 0 : 0), lo = Math.max(o.y0, -12); if (o.ramp || top - lo < 0.15) continue; const v = []; for (const [x, z] of o.P) v.push(x, lo, z, x, o.gab ? o.y1 : top, z); if (o.gab) { const cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2; o.gab === 'x' ? v.push(cx, top, o.z0, cx, top, o.z1) : v.push(o.x0, top, cz, o.x1, top, cz); } const d = R.ColliderDesc.convexHull(new Float32Array(v)); if (d) w.createCollider(d.setFriction(0.7).setCollisionGroups(G(FIX, PROP | BIT))); }
+    for (const o of SOL) { const top = o.y1 + (o.gab ? o.rh || 0 : 0), lo = Math.max(o.y0, -12); if (o.ramp || top - lo < 0.15) continue; const v = []; for (const [x, z] of o.P) v.push(x, lo, z, x, o.gab ? o.y1 : top, z); if (o.gab) { const cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2; o.gab === 'x' ? v.push(cx, top, o.z0, cx, top, o.z1) : v.push(o.x0, top, cz, o.x1, top, cz); } const d = R.ColliderDesc.convexHull(new Float32Array(v)); if (d) w.createCollider(d.setFriction(0.7).setCollisionGroups(G(FIX, PROP | BIT | RAG))); }
     // las cosas sueltas
     const items = layout(spots(this.low ? 70 : 140)); this.items = []; const mat = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, envMapIntensity: 0.8 })); this.mesh = {};
     for (const k in KINDS) { const K = KINDS[k], list = items.filter((q) => q.k === k); if (!list.length) continue; const ms = K.cols.map((c) => { const m = new T.InstancedMesh(geo((B) => K.g(B, c)), mat, Math.max(1, list.filter((q) => K.cols[q.c] === c).length)); m.castShadow = m.receiveShadow = true; m.count = 0; m.frustumCulled = false; L.scene.add(m); return m; }); this.mesh[k] = ms;
-      for (const q of list) { const m = ms[q.c], b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(q.x, q.y + K.h[1] + 0.005, q.z).setRotation(quat(q.a)).setLinearDamping(0.15).setAngularDamping(0.4).setCcdEnabled(true).setSleeping(true)), cd = R.ColliderDesc.cuboid(...K.h).setMass(K.m).setFriction(0.55).setRestitution(0.18).setCollisionGroups(G(PROP, FIX | PROP | KIN)); w.createCollider(cd, b); const it = { k, K, b, m, i: m.count++, home: [q.x, q.y + K.h[1] + 0.005, q.z, q.a], v0: 0, moved: false }; this.items.push(it); this.draw(it); } }
+      for (const q of list) { const m = ms[q.c], b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(q.x, q.y + K.h[1] + 0.005, q.z).setRotation(quat(q.a)).setLinearDamping(0.15).setAngularDamping(0.4).setCcdEnabled(true).setSleeping(true)), cd = R.ColliderDesc.cuboid(...K.h).setMass(K.m).setFriction(0.55).setRestitution(0.18).setCollisionGroups(G(PROP, FIX | PROP | KIN | RAG)); w.createCollider(cd, b); const it = { k, K, b, m, i: m.count++, home: [q.x, q.y + K.h[1] + 0.005, q.z, q.a], v0: 0, moved: false }; this.items.push(it); this.draw(it); } }
     // se asientan antes de que nadie las vea; ese reposo es su sitio
     for (const q of this.items) q.b.wakeUp(); for (let i = 0; i < 200 && (i < 40 || this.items.some((q) => !q.b.isSleeping())); i++) w.step();
     for (const it of this.items) { const t = it.b.translation(), q = it.b.rotation(); it.home = [t.x, t.y, t.z, { x: q.x, y: q.y, z: q.z, w: q.w }]; it.b.sleep(); this.draw(it); }
@@ -75,6 +75,8 @@ export class Phys {
     // pedacitos de vidrio y plástico para los choques fuertes
     const bg = geo((B) => B.box(-0.06, -0.012, -0.045, 0.06, 0.012, 0.045, WH, P)); this.bm = new T.InstancedMesh(bg, mat, 48); this.bm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(48 * 3), 3); this.bm.castShadow = true; this.bm.frustumCulled = false; this.bm.count = 0; L.scene.add(this.bm);
     for (let i = 0; i < 48; i++) { const b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(0, -200, 0).setEnabled(false).setAngularDamping(0.8)); w.createCollider(R.ColliderDesc.cuboid(0.06, 0.012, 0.045).setDensity(400).setFriction(0.9).setRestitution(0.25).setCollisionGroups(G(BIT, FIX)), b); this.bits.push({ b, t: 0, i }); const c = BITS[i % BITS.length]; this.bm.setColorAt(i, new T.Color(...c.map((x) => (x / 255) ** 2))); }
+    // cuerpos que vuelan cuando los atropellan (gente y Teo al caerse de la moto)
+    this.rags = []; for (let i = 0; i < 8; i++) { const b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(0, -260 - i * 4, 0).setEnabled(false).setLinearDamping(0.05).setAngularDamping(1.2).setCcdEnabled(true)); w.createCollider(R.ColliderDesc.cuboid(0.24, 0.82, 0.15).setMass(70).setFriction(0.9).setRestitution(0.12).setCollisionGroups(G(RAG, FIX | PROP | RAG)), b); this.rags.push({ b, use: false, i }); }
     // Teo a pie: una cápsula que empuja
     this.me = w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -300, 0)); w.createCollider(R.ColliderDesc.capsule(0.5, 0.32).setCollisionGroups(G(KIN, PROP)), this.me); this.meOn = false;
   }
@@ -109,6 +111,11 @@ export class Phys {
   burst(c, v) { if (!c?.p || v < 6) return; const cam = this.L.cam.position; if ((c.p.x - cam.x) ** 2 + (c.p.z - cam.z) ** 2 > 50 * 50) return; const n = Math.min(this.low ? 6 : 14, 4 + (v / 2) | 0), s = Math.sin(c.yaw), k = Math.cos(c.yaw), f = c.vf < 0 ? -1 : 1;
     for (let j = 0; j < n; j++) { const it = this.bits.reduce((a, b) => (b.t < a.t ? b : a)), b = it.b, sp = rn(0.3, 1) * Math.min(v, 22) * 0.45; b.setEnabled(true); b.setTranslation({ x: c.p.x + s * c.D.L * f * 0.9 + rn(-0.5, 0.5), y: c.p.y + rn(0.5, 1.1), z: c.p.z + k * c.D.L * f * 0.9 + rn(-0.5, 0.5) }, true); b.setRotation(quat(rn(0, 6)), true); b.setLinvel({ x: c.v.x * 0.35 + rn(-1, 1) * sp, y: rn(1.5, 5), z: c.v.z * 0.35 + rn(-1, 1) * sp }, true); b.setAngvel({ x: rn(-20, 20), y: rn(-20, 20), z: rn(-20, 20) }, true); it.t = rn(3.5, 6); }
     this.bt = 7; }
+  // lanza un cuerpo: p son los pies, v la velocidad, s el giro; devuelve el cuerpo o null
+  ragdoll(p, yaw, v, s) { const r = this.rags.find((q) => !q.use) || this.rags.reduce((a, b) => (b.t0 < a.t0 ? b : a)); if (r.use) r.owner?.(); r.use = true; r.t0 = performance.now(); r.rest = 0; r.t = 0; const b = r.b; b.setEnabled(true); b.setTranslation({ x: p.x, y: p.y + 0.86, z: p.z }, true); b.setRotation(quat(yaw), true); b.setLinvel(v, true); b.setAngvel(s, true); return r; }
+  // pone al personaje donde está su cuerpo; true cuando ya quedó quieto en el piso
+  follow(r, c, dt) { const b = r.b, t = b.translation(), q = b.rotation(); Q.set(q.x, q.y, q.z, q.w); V0.set(0, -0.82, 0).applyQuaternion(Q); c.p.set(t.x + V0.x, t.y + V0.y, t.z + V0.z); E.setFromQuaternion(Q, 'YXZ'); c.tilt = E.x; c.yaw = E.y; c.roll = E.z; r.t += dt; const lv = b.linvel(), av = b.angvel(); r.rest = Math.hypot(lv.x, lv.y, lv.z) < 0.7 && Math.hypot(av.x, av.y, av.z) < 1.5 ? r.rest + dt : 0; if (t.y < -30) r.rest = 9; return r.rest > 0.45 || r.t > 6; }
+  release(r) { if (!r) return; r.use = false; r.owner = null; r.b.setEnabled(false); r.b.setTranslation({ x: 0, y: -260 - r.i * 4, z: 0 }, false); }
   stat() { return { props: this.items.length, awake: this.items.filter((i) => !i.b.isSleeping()).length, bodies: this.w.bodies.len(), colliders: this.w.colliders.len() }; }
 }
 const M = new T.Matrix4(), Q = new T.Quaternion(), V0 = V(), V1 = V(), ONE = V(1, 1, 1), E = new T.Euler();
